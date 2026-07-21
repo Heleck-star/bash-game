@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>巴什博弈 - Bash Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 32px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 28px;
+        }
+
+        .rule-box {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 28px;
+            text-align: left;
+        }
+
+        .rule-box h3 {
+            color: #444;
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .rule-box p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .stones-display {
+            margin: 32px 0;
+        }
+
+        .stones-label {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 16px;
+            display: block;
+        }
+
+        .stones-count {
+            font-size: 72px;
+            font-weight: 800;
+            color: #667eea;
+            line-height: 1;
+        }
+
+        .stones-visual {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .stone {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(145deg, #667eea, #5a6fd6);
+            border-radius: 50%;
+            box-shadow: 0 4px 10px rgba(102, 126, 234, 0.4);
+            animation: stoneAppear 0.3s ease-out;
+        }
+
+        @keyframes stoneAppear {
+            from {
+                transform: scale(0);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .stone.taken {
+            animation: stoneDisappear 0.3s ease-out forwards;
+        }
+
+        @keyframes stoneDisappear {
+            to {
+                transform: scale(0);
+                opacity: 0;
+            }
+        }
+
+        .turn-indicator {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 24px;
+            font-size: 16px;
+            color: #856404;
+            font-weight: 500;
+        }
+
+        .turn-indicator.user {
+            background: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+
+        .turn-indicator.ai {
+            background: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .action-btn:active {
+            transform: translateY(0);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .choice-btn {
+            background: #f0f0f0;
+            color: #333;
+            border: 2px solid #e0e0e0;
+            padding: 16px 24px;
+            font-size: 20px;
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            margin: 0 8px;
+        }
+
+        .choice-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .choice-btn.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .choice-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .result-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .result-content {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            text-align: center;
+            max-width: 360px;
+            width: 90%;
+            animation: slideUp 0.4s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .result-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .result-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .result-text {
+            color: #666;
+            margin-bottom: 24px;
+        }
+
+        .history-log {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            max-height: 120px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            text-align: left;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .history-item {
+            padding: 4px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-item.user {
+            color: #667eea;
+        }
+
+        .history-item.ai {
+            color: #e74c3c;
+        }
+
+        .start-screen {
+            display: block;
+        }
+
+        .game-screen {
+            display: none;
+        }
+
+        .param-info {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            margin-bottom: 28px;
+            text-align: center;
+        }
+
+        .param-item {
+            background: #f0f0f0;
+            padding: 12px 24px;
+            border-radius: 8px;
+        }
+
+        .param-label {
+            font-size: 12px;
+            color: #888;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .param-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="start-screen" id="startScreen">
+            <h1>🎮 巴什博弈</h1>
+            <p class="subtitle">Bash Game</p>
+            
+            <div class="rule-box">
+                <h3>📋 游戏规则</h3>
+                <p>两人轮流取石子，每次至少取 1 个，最多取 3 个。<br>取到最后一颗石子的人获胜！</p>
+            </div>
+
+            <div class="param-info">
+                <div class="param-item">
+                    <span class="param-label">石子总数</span>
+                    <span class="param-value" id="totalStones">?</span>
+                </div>
+                <div class="param-item">
+                    <span class="param-label">每轮最多</span>
+                    <span class="param-value">3</span>
+                </div>
+            </div>
+
+            <p style="color: #666; margin-bottom: 20px; font-size: 14px;">随机生成 8-20 颗石子</p>
+
+            <p style="color: #888; margin-bottom: 24px; font-size: 14px;">请选择谁先手</p>
+            <div class="choice-row">
+                <button class="choice-btn" onclick="selectPlayer(1)">我先手</button>
+                <button class="choice-btn" onclick="selectPlayer(2)">电脑先手</button>
+            </div>
+
+            <button class="action-btn" onclick="startGame()">开始游戏</button>
+        </div>
+
+        <div class="game-screen" id="gameScreen">
+            <h1>🎮 巴什博弈</h1>
+            <p class="subtitle">Bash Game</p>
+
+            <div class="turn-indicator" id="turnIndicator"></div>
+
+            <div class="stones-display">
+                <span class="stones-label">当前剩余石子</span>
+                <div class="stones-count" id="stonesCount">0</div>
+                <div class="stones-visual" id="stonesVisual"></div>
+            </div>
+
+            <div class="history-log" id="historyLog"></div>
+
+            <p style="color: #888; margin-bottom: 16px; font-size: 14px;">选择取几颗石子</p>
+            <div class="choice-row">
+                <button class="choice-btn" onclick="makeMove(1)" id="btn1">1</button>
+                <button class="choice-btn" onclick="makeMove(2)" id="btn2">2</button>
+                <button class="choice-btn" onclick="makeMove(3)" id="btn3">3</button>
+            </div>
+
+            <button class="action-btn" style="background: #999;" onclick="resetGame()">重新开始</button>
+        </div>
+    </div>
+
+    <div class="result-modal" id="resultModal" style="display: none;">
+        <div class="result-content">
+            <div class="result-icon" id="resultIcon"></div>
+            <div class="result-title" id="resultTitle"></div>
+            <div class="result-text" id="resultText"></div>
+            <button class="action-btn" onclick="resetGame()">再来一局</button>
+        </div>
+    </div>
+
+    <script>
+        let totalStones = 0;
+        let currentStones = 0;
+        let maxTake = 3;
+        let isUserTurn = true;
+        let selectedPlayer = 0;
+        let history = [];
+
+        function randomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function aiMove(n, m) {
+            const remainder = n % (m + 1);
+            if (remainder === 0) {
+                return randomInt(1, Math.min(m, n));
+            } else {
+                return Math.min(remainder, n);
+            }
+        }
+
+        function updateStonesVisual() {
+            const container = document.getElementById('stonesVisual');
+            container.innerHTML = '';
+            for (let i = 0; i < currentStones; i++) {
+                const stone = document.createElement('div');
+                stone.className = 'stone';
+                container.appendChild(stone);
+            }
+        }
+
+        function updateTurnIndicator() {
+            const indicator = document.getElementById('turnIndicator');
+            if (currentStones <= 0) return;
+            
+            if (isUserTurn) {
+                indicator.textContent = '🔴 轮到你了！请选择取几颗石子';
+                indicator.className = 'turn-indicator user';
+            } else {
+                indicator.textContent = '🟡 电脑思考中...';
+                indicator.className = 'turn-indicator ai';
+            }
+        }
+
+        function updateButtons() {
+            document.getElementById('btn1').disabled = !isUserTurn || currentStones < 1;
+            document.getElementById('btn2').disabled = !isUserTurn || currentStones < 2;
+            document.getElementById('btn3').disabled = !isUserTurn || currentStones < 3;
+        }
+
+        function addHistory(text, type) {
+            const log = document.getElementById('historyLog');
+            const item = document.createElement('div');
+            item.className = 'history-item ' + type;
+            item.textContent = text;
+            log.appendChild(item);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function selectPlayer(player) {
+            selectedPlayer = player;
+            document.querySelectorAll('.choice-btn').forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+        }
+
+        function startGame() {
+            if (selectedPlayer === 0) {
+                alert('请先选择谁先手！');
+                return;
+            }
+
+            totalStones = randomInt(8, 20);
+            currentStones = totalStones;
+            isUserTurn = (selectedPlayer === 1);
+            history = [];
+
+            document.getElementById('totalStones').textContent = totalStones;
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            document.getElementById('historyLog').innerHTML = '';
+
+            updateStonesVisual();
+            updateTurnIndicator();
+            updateButtons();
+
+            document.getElementById('stonesCount').textContent = currentStones;
+
+            if (!isUserTurn) {
+                setTimeout(aiPlay, 800);
+            }
+        }
+
+        function makeMove(count) {
+            if (!isUserTurn || currentStones < count) return;
+
+            currentStones -= count;
+            document.getElementById('stonesCount').textContent = currentStones;
+            updateStonesVisual();
+            addHistory(`你取了 ${count} 颗石子`, 'user');
+
+            isUserTurn = false;
+            updateTurnIndicator();
+            updateButtons();
+
+            if (currentStones <= 0) {
+                setTimeout(() => showResult(true), 500);
+            } else {
+                setTimeout(aiPlay, 800);
+            }
+        }
+
+        function aiPlay() {
+            if (currentStones <= 0) return;
+
+            const take = aiMove(currentStones, maxTake);
+            currentStones -= take;
+            document.getElementById('stonesCount').textContent = currentStones;
+            updateStonesVisual();
+            addHistory(`电脑取了 ${take} 颗石子`, 'ai');
+
+            isUserTurn = true;
+            updateTurnIndicator();
+            updateButtons();
+
+            if (currentStones <= 0) {
+                setTimeout(() => showResult(false), 500);
+            }
+        }
+
+        function showResult(userWin) {
+            const modal = document.getElementById('resultModal');
+            const icon = document.getElementById('resultIcon');
+            const title = document.getElementById('resultTitle');
+            const text = document.getElementById('resultText');
+
+            if (userWin) {
+                icon.textContent = '🎉';
+                title.textContent = '恭喜获胜！';
+                title.style.color = '#27ae60';
+                text.textContent = '你取到了最后一颗石子，太棒了！';
+            } else {
+                icon.textContent = '😢';
+                title.textContent = '很遗憾';
+                title.style.color = '#e74c3c';
+                text.textContent = '电脑取到了最后一颗石子，下次再来！';
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        function resetGame() {
+            document.getElementById('resultModal').style.display = 'none';
+            document.getElementById('startScreen').style.display = 'block';
+            document.getElementById('gameScreen').style.display = 'none';
+            selectedPlayer = 0;
+            document.querySelectorAll('.choice-btn').forEach(btn => btn.classList.remove('selected'));
+            document.getElementById('totalStones').textContent = '?';
+        }
+
+        document.getElementById('totalStones').textContent = randomInt(8, 20);
+    </script>
+</body>
+</html>
